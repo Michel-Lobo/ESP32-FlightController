@@ -12,3 +12,5 @@ O ESP32-FlightController é um hardware controlador de voo open source baseado e
 - Resistor de 1K;
 - Resistor de 10k;
 - Bateria 4S;
+
+## Esquema eletrônico
