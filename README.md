@@ -21,3 +21,11 @@ O ESP32-FlightController é um hardware controlador de voo open source baseado e
 O firmware é o programa que rodo no microcontrolador e executa todas as tarefas necessárias para que o voo seja mantido. Vale explicar algumas das principais funções do firmware.
 
 ### Leitura de dados dos IMUs
+
+## Controle dos motores
+
+## Telemetria
+
+  ## Estado da bateria
+
+## VTX
