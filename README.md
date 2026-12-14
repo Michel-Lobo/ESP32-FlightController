@@ -4,14 +4,14 @@ O ESP32-FlightController é um hardware controlador de voo open source baseado e
 
 ## Lista de componentes
 
-- ESP32 S3 Super mini;
-- GY 91 (Gyro/baro/acel);
-- Step down DC-DC;
-- Módulo GPS6V2(UART);
-- Receptor ELRS;
-- Resistor de 1K;
-- Resistor de 10k;
-- Bateria 4S;
+- 1 ESP32 S3 Super mini;
+- 1 GY 91 (Gyro/baro/acel);
+- 1 Step down DC-DC;
+- 1 Módulo GPS6V2(UART);
+- 1 Receptor ELRS;
+- 1 Resistor de 1K;
+- 1 Resistor de 10k;
+- 1 Bateria 4S;
 
 ## Esquema eletrônico
 
