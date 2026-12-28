@@ -91,7 +91,7 @@ Faça a montagem em etapas. Fiz da seguinte forma:
 
 ## Instalação de firmware
 
-Para instalar o firmware na placa:
+Você pode compilar e gravar o firmware no Linux, no Windows ou no macOS (Apple Silicon e Intel). Para instalar o firmware na placa:
 
-1. [Prepare o ambiente](SETUP.md) (uma única vez);
-2. [Compile e grave o firmware](BUILD.md).
+1. [Prepare o ambiente](SETUP.md): [Linux](SETUP.md#linux), [Windows](SETUP.md#windows) ou [macOS](SETUP.md#macos) (uma única vez);
+2. [Compile e grave o firmware](BUILD.md): [Linux](BUILD.md#linux), [Windows](BUILD.md#windows) ou [macOS](BUILD.md#macos).
