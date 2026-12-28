@@ -23,7 +23,7 @@ O ESP32-FlightController é um hardware controlador de voo open source baseado e
 
 ## Módulos
 
-![GY-91 - Acelerômetro. giroscópio, barômetro e magnetômetro] (images/GY-91.jpeg)
+![GY-91] (images/GY-91.jpeg)
 
 
 ![MP1584E - Step down DC-DC](images/MP1584-Pinout.jpg)
