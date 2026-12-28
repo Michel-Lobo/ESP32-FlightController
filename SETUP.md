@@ -4,6 +4,7 @@ Siga este guia uma única vez, antes de [compilar e gravar o firmware](BUILD.md)
 
 - [Linux](#linux)
 - [Windows](#windows)
+- [macOS](#macos)
 
 ## O que você precisa
 
@@ -130,6 +131,61 @@ cd ESP32-FlightController
 ```
 
 Tudo certo? Siga para [compilar no Windows](BUILD.md#windows).
+
+## macOS
+
+Funciona em Macs com Apple Silicon (M1 ou mais novo) e com Intel.
+
+### 1. Instale as ferramentas da Apple
+
+Abra o **Terminal** e rode:
+
+```bash
+xcode-select --install
+```
+
+Confirme na janela que abrir e espere terminar. Se aparecer que as ferramentas já estão instaladas, siga em frente.
+
+### 2. Instale o Homebrew
+
+Se você ainda não tem o [Homebrew](https://brew.sh/pt-br/), rode:
+
+```bash
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+```
+
+No final, ele pode mostrar comandos em **Next steps**. Rode esses comandos, feche o Terminal e abra outro.
+
+### 3. Instale o make e o Python
+
+```bash
+brew install make python@3.13
+```
+
+O `make` que vem no macOS é antigo demais para o Betaflight. O script de build usa o do Homebrew sem alterar o do sistema.
+
+### 4. Confira a instalação
+
+```bash
+xcode-select -p >/dev/null 2>&1 && echo "ok     ferramentas da Apple" || echo "FALTA  ferramentas da Apple"
+for p in make python@3.13; do
+  brew list --versions "$p" >/dev/null 2>&1 && echo "ok     $p" || echo "FALTA  $p"
+done
+```
+
+Todas as linhas devem começar com `ok`.
+
+### 5. Confira a placa
+
+Conecte a placa pela USB. Se o Mac perguntar, permita a conexão do acessório. Depois, rode:
+
+```bash
+ls /dev/cu.usbmodem*
+```
+
+Deve aparecer algo como `/dev/cu.usbmodem1101`. O macOS não precisa de driver nem de permissão extra para a porta. Se não aparecer, veja [A placa não aparece](#a-placa-não-aparece).
+
+Tudo certo? Siga para [compilar no macOS](BUILD.md#macos).
 
 ## A placa não aparece
 

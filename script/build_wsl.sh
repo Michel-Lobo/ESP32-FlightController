@@ -1,5 +1,6 @@
 #!/bin/bash
-# Parte Linux do build no Windows. É chamado por build_supermini.ps1 dentro do WSL.
+# Compila o firmware no Linux, no WSL (chamado por build_supermini.ps1) e no
+# macOS (chamado por build_macos.sh).
 # Na primeira execução baixa o Betaflight, o ESP-IDF e a toolchain.
 # Gera build/betaflight_ESP32S3_SUPER_MINI.bin na raiz deste repositório.
 set -euo pipefail
@@ -12,28 +13,46 @@ BF_DIR="${BF_DIR:-$HOME/betaflight-esp32s3}"
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PATCH="$REPO/script/betaflight-esp32s3.patch"
 
-# Tira do PATH os programas do Windows que o WSL adiciona
-export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-
 # --- Dependências ---
-missing=0
-for cmd in git make gcc python3 curl openssl; do
-    command -v "$cmd" >/dev/null || missing=1
-done
-python3 -c 'import venv, ensurepip' 2>/dev/null || missing=1
-ldconfig -p | grep -q libusb-1.0 || missing=1
-if [ "$missing" = 1 ]; then
-    command -v apt-get >/dev/null || {
-        echo "Instale: git make gcc python3 (com venv) curl openssl libusb-1.0" >&2; exit 1; }
-    echo "Instalando dependências (o sudo pode pedir a senha do WSL)"
-    sudo apt-get update
-    sudo apt-get install -y git make gcc python3 python3-venv curl openssl libusb-1.0-0
+if [ "$(uname)" = Darwin ]; then
+    xcode-select -p >/dev/null 2>&1 || {
+        echo "Faltam as ferramentas da Apple. Rode: xcode-select --install" >&2; exit 1; }
+    # /opt/homebrew no Apple Silicon, /usr/local no Intel
+    BREW="$(command -v brew || true)"
+    for b in /opt/homebrew/bin/brew /usr/local/bin/brew; do
+        [ -n "$BREW" ] || [ ! -x "$b" ] || BREW="$b"
+    done
+    [ -n "$BREW" ] || { echo "Homebrew não encontrado. Instale em https://brew.sh" >&2; exit 1; }
+    for pkg in make python@3.13; do
+        "$BREW" list --versions "$pkg" >/dev/null 2>&1 || "$BREW" install "$pkg"
+    done
+    # O make da Apple (3.81) é antigo demais; estas pastas têm "make" e "python3" do Homebrew
+    PATH="$("$BREW" --prefix make)/libexec/gnubin:$("$BREW" --prefix python@3.13)/libexec/bin:$PATH"
+    export PATH
+    sha256() { shasum -a 256; }
+else
+    # Tira do PATH os programas do Windows que o WSL adiciona
+    export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+    sha256() { sha256sum; }
+    missing=0
+    for cmd in git make gcc python3 curl openssl; do
+        command -v "$cmd" >/dev/null || missing=1
+    done
+    python3 -c 'import venv, ensurepip' 2>/dev/null || missing=1
+    ldconfig -p | grep -q libusb-1.0 || missing=1
+    if [ "$missing" = 1 ]; then
+        command -v apt-get >/dev/null || {
+            echo "Instale: git make gcc python3 (com venv) curl openssl libusb-1.0" >&2; exit 1; }
+        echo "Instalando dependências (o sudo pode pedir a senha do WSL)"
+        sudo apt-get update
+        sudo apt-get install -y git make gcc python3 python3-venv curl openssl libusb-1.0-0
+    fi
 fi
 
 # --- Código do Betaflight: commit fixo + correções do ESP32-S3 ---
 mkdir -p "$BF_DIR"
 cd "$BF_DIR"
-stamp="$BF_COMMIT $(sha256sum < "$PATCH")"
+stamp="$BF_COMMIT $(sha256 < "$PATCH")"
 if [ "$(cat .git/supermini_stamp 2>/dev/null || true)" != "$stamp" ]; then
     echo "Preparando o Betaflight em $BF_DIR"
     [ -d .git ] || git init -q

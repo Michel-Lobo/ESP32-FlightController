@@ -6,6 +6,7 @@ Este guia não depende de onde você guarda os arquivos. A configuração da pla
 
 - [Linux](#linux)
 - [Windows](#windows)
+- [macOS](#macos)
 - [Depois de gravar](#depois-de-gravar)
 - [Alterar a configuração da placa](#alterar-a-configuração-da-placa)
 - [Usar outra cópia do Betaflight](#usar-outra-cópia-do-betaflight)
@@ -20,8 +21,9 @@ Os caminhos abaixo são relativos à raiz deste repositório.
 | `config/config.h` | Configuração da placa: pinos, sensores e valores padrão |
 | `config/config.mk` | Opções de build (flash de 4 MB) |
 | `script/betaflight-esp32s3.patch` | Correções do Betaflight para o ESP32-S3 |
-| `script/build_wsl.sh` | Baixa o que falta e compila (Linux e WSL) |
+| `script/build_wsl.sh` | Baixa o que falta e compila (Linux, WSL e macOS) |
 | `script/build_supermini.ps1` | Compila pelo WSL e grava na placa (Windows) |
+| `script/build_macos.sh` | Compila e grava na placa (macOS) |
 | `build/betaflight_ESP32S3_SUPER_MINI.bin` | Firmware pronto, criado pela compilação |
 
 ## Linux
@@ -94,6 +96,33 @@ powershell -ExecutionPolicy Bypass -File script\build_supermini.ps1 -Port COM5
 powershell -ExecutionPolicy Bypass -File script\build_supermini.ps1 -BuildOnly
 ```
 
+## macOS
+
+Com o [ambiente preparado](SETUP.md#macos), baixe este repositório na pasta de sua preferência:
+
+```bash
+git clone https://github.com/Michel-Lobo/ESP32-FlightController.git
+cd ESP32-FlightController
+```
+
+Conecte a placa, feche o Betaflight Configurator e rode:
+
+```bash
+bash script/build_macos.sh
+```
+
+O script compila, encontra a porta da placa e grava. A primeira execução precisa de internet e demora mais. Outras opções:
+
+```bash
+# Informar a porta
+bash script/build_macos.sh --port /dev/cu.usbmodem1101
+
+# Só compilar
+bash script/build_macos.sh --build-only
+```
+
+O Betaflight fica em `~/betaflight-esp32s3`. Para usar outra pasta, defina `BF_DIR` antes, com os mesmos cuidados do [passo 2 do Linux](#2-escolha-onde-ficará-o-betaflight).
+
 ## Depois de gravar
 
 A gravação mantém as configurações salvas na placa. Por isso, se você mudou **valores padrão** no `config.h`, eles só passam a valer depois deste comando no CLI do Betaflight Configurator:
@@ -115,6 +144,12 @@ Siga estes passos se você já tem os fontes ou quer modificá-los. Rode tudo no
 ```bash
 export REPO="$PWD"
 export BF_DIR="/caminho/para/betaflight"
+```
+
+No macOS, coloque também o `make` e o Python do Homebrew no `PATH` deste terminal:
+
+```bash
+export PATH="$(brew --prefix make)/libexec/gnubin:$(brew --prefix python@3.13)/libexec/bin:$PATH"
 ```
 
 **1. Aplique as correções do ESP32-S3** (uma única vez):
@@ -147,7 +182,7 @@ make CONFIG=ESP32S3_SUPER_MINI CONFIG_DIR="$CFG" ESP_BOOTLOADER_FROM_SOURCE=no
 - `CONFIG_DIR` é a pasta que contém `configs/`, não a pasta do `config.h`.
 - `ESP_BOOTLOADER_FROM_SOURCE=no` usa o bootloader que já vem compilado no Betaflight.
 
-**4. Leve o firmware para este repositório** e grave como no [passo 4 do Linux](#4-grave-na-placa):
+**4. Leve o firmware para este repositório** e grave como no [passo 4 do Linux](#4-grave-na-placa) (no macOS, a porta é `/dev/cu.usbmodem...`):
 
 ```bash
 mkdir -p "$REPO/build"
@@ -164,5 +199,6 @@ cd "$REPO"
 | `Permission denied` na porta (Linux) | Siga [Libere o acesso à porta USB](SETUP.md#2-libere-o-acesso-à-porta-usb). |
 | Porta ocupada ou falha ao gravar | Feche o Betaflight Configurator e tente de novo segurando BOOT ao conectar. |
 | `CONFIG_DIR ... path contains whitespace` | Use em `BF_DIR` um caminho sem espaços. |
+| `Faltam as ferramentas da Apple` ou `Homebrew não encontrado` (macOS) | Siga [Preparar o ambiente no macOS](SETUP.md#macos). |
 | `No module named esptool` (Linux) | O Python do sistema pode ter mudado de versão desde a instalação. Na pasta do Betaflight, apague o ambiente antigo com `rm -rf tools/espressif/python_env` e rode `make esp_tools_install`. |
 | "write timeout" em um terminal serial | Envie `#` sozinho primeiro e digite os comandos devagar, sem colar a linha inteira. |
