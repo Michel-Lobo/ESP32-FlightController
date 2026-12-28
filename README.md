@@ -15,6 +15,14 @@ O ESP32-FlightController é um hardware controlador de voo open source baseado e
 
 ## Esquema eletrônico
 
+![Esquema eletrônico do ESP32-S3 Super Mini](images/esquema-esp32s3-super-mini.png)
+
+## Pinout ESP32 Super Mini
+
+[ESP32 Super Mini](images/pinout-esp32-super-mini.jpeg)
+
+## Módulos
+
 
 
 ## Tabela de conexões
