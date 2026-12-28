@@ -68,32 +68,35 @@ O ESP32-FlightController é um hardware controlador de voo open source baseado e
 
 ## Cuidados na montagem e ligações
 
-Montem todo projeto usando placa perfura, conhecida também por placa universal ou placa de prototipagem. Minha recomentação é não usar prontoboard para montagem, pois costuma a ter problema com contatos elétricos e trazer mais dificuldade de montagem.
+Monte todo o projeto usando placa perfurada, conhecida também por placa universal ou placa de prototipagem. Minha recomendação é não usar protoboard para a montagem, pois ela costuma ter problemas de contato elétrico e trazer mais dificuldade de montagem.
 
-Procure iniciar a montagem pela parte de alimentação, dividindo o mesmo GND para os componentes. 
-Escolha linhas de alimentação na placa para ser o 5v e GND, como estã na figura abaixo. Isso dá uma boa referência para medições e identificação de problemas com a alimentação. Use fios vermelho e preto para identificas o 5v e GND respectivamente.
+Procure iniciar a montagem pela parte de alimentação, dividindo o mesmo GND para os componentes.
+Escolha linhas de alimentação na placa para serem o 5V e o GND, como está na figura abaixo. Isso dá uma boa referência para medições e identificação de problemas com a alimentação. Use fios vermelho e preto para identificar o 5V e o GND, respectivamente.
 
 ![Placa perfurada](images/universal-pcb.png)
 
-A ESP32 não fornece saidas de alta potência e por esse motivo a alimentação dos módulos são feitas pelo step down.
+A ESP32 não fornece saídas de alta potência e, por esse motivo, a alimentação dos módulos é feita pelo step down.
 
-Antes de ligar a saida do step down no ESP32 faça o ajuste do trimpot deixando a tensão entre 5 e 5,2 volts.
+Antes de ligar a saída do step down na ESP32, faça o ajuste do trimpot, deixando a tensão entre 5 e 5,2 volts.
 
-Antes de ligar a bateria ao circuito faça uma checagem detalhada nas ligações e principalmente no divisor de tensão.
+Antes de ligar a bateria ao circuito, faça uma checagem detalhada das ligações, principalmente do divisor de tensão.
 
+Faça a montagem em etapas. Fiz da seguinte forma:
 
-Faça montagem em etapas. Fiz da seguinte forma:
-1. Conexão ESP32 e GY-92;
+1. Conexão da ESP32 com o GY-91;
 2. Ligação com o MP1584E;
 3. GPS;
-3. Divisor de tensão(Resistores de 1k e 10k);
-4. Ligação com o ESC.
+4. Divisor de tensão (resistores de 1k e 10k);
+5. Ligação com o ESC.
 
-## Instalação de firmwame
+## Instalação de firmware
 
-O firmware é o programa que rodo no microcontrolador e executa todas as tarefas necessárias para que o voo seja mantido. Gravei um vídeo explicando os principais conceitos.
+O firmware é o programa que roda no microcontrolador e executa todas as tarefas necessárias para que o voo seja mantido. Gravei um vídeo explicando os principais conceitos.
 
+Para instalar o firmware na placa:
 
+1. [Prepare o ambiente](SETUP.md) (uma única vez);
+2. [Compile e grave o firmware](BUILD.md).
 
 ### Leitura de dados dos IMUs
 
