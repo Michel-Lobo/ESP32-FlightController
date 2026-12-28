@@ -1,0 +1,125 @@
+diff --git a/src/main/scheduler/scheduler.c b/src/main/scheduler/scheduler.c
+index b8974f8e2..3f11af28e 100644
+--- a/src/main/scheduler/scheduler.c
++++ b/src/main/scheduler/scheduler.c
+@@ -614,7 +614,10 @@ FAST_CODE void scheduler(void)
+                 // Total tasks run in last second
+                 DEBUG_SET(DEBUG_TIMING_ACCURACY, 3, taskCount);  //!< Tasks Per Second
+ 
+-                lateTaskPercentage = 1000 * (uint32_t)lateTaskCount / taskCount;
++                // taskCount can be 0 on the very first pass (only the realtime tasks
++                // have run). Integer division by zero traps on Xtensa (ESP32), unlike
++                // Cortex-M where it silently yields 0.
++                lateTaskPercentage = taskCount ? 1000 * (uint32_t)lateTaskCount / taskCount : 0;
+                 // 10ths % of tasks late in last second
+                 DEBUG_SET(DEBUG_TIMING_ACCURACY, 4, lateTaskPercentage);  //!< Late Tasks [unit:0.1%]
+ 
+diff --git a/src/platform/ESP32/adc_esp32.c b/src/platform/ESP32/adc_esp32.c
+index 8fda46c94..2bf04394a 100644
+--- a/src/platform/ESP32/adc_esp32.c
++++ b/src/platform/ESP32/adc_esp32.c
+@@ -30,6 +30,10 @@
+ #pragma GCC diagnostic push
+ #pragma GCC diagnostic ignored "-Wunused-parameter"
+ #include "hal/adc_ll.h"
++#if defined(ESP32S3)
++#include "hal/sar_ctrl_ll.h"
++#include "hal/rtc_io_ll.h"
++#endif
+ #pragma GCC diagnostic pop
+ 
+ #include "soc/adc_channel.h"
+@@ -115,6 +119,18 @@ void adcInit(const adcConfig_t *config)
+         adc_ll_reset_register();
+     }
+ 
++#if defined(ESP32S3)
++    // Oneshot reads on the S3 go through the RTC (SENS) controller. Without
++    // SAR power/clock and RTC controller selection the conversion never
++    // completes, so every read spun until ADC_CONV_TIMEOUT (~3.5 ms) and
++    // returned 0. Mirrors adc_oneshot_new_unit()/adc_oneshot_hal_setup().
++    rtcio_ll_enable_io_clock(true);
++    sar_ctrl_ll_set_power_mode(SAR_CTRL_LL_POWER_ON);
++    adc_ll_set_sar_clk_div(ADC_UNIT_1, ADC_LL_SAR_CLK_DIV_DEFAULT(ADC_UNIT_1));
++    adc_oneshot_ll_output_invert(ADC_UNIT_1, ADC_LL_DATA_INVERT_DEFAULT(ADC_UNIT_1));
++    adc_ll_set_controller(ADC_UNIT_1, ADC_LL_CTRL_RTC);
++#endif
++
+     // Configure ADC1 for 12-bit resolution
+     adc_oneshot_ll_set_output_bits(ADC_UNIT_1, ADC_BITWIDTH_12);
+ 
+@@ -148,6 +164,14 @@ void adcInit(const adcConfig_t *config)
+         IO_t io = IOGetByTag(adcOperatingConfig[i].tag);
+         IOInit(io, OWNER_ADC_BATT + i, 0);
+         IOConfigGPIO(io, IOCFG_IN_FLOATING);
++#if defined(ESP32S3)
++        // Route the pad to the RTC/analog domain (as gpio_config_as_analog()
++        // does): on the S3 RTC IO numbers equal GPIO numbers for GPIO0-21.
++        rtcio_ll_function_select(pin, RTCIO_LL_FUNC_RTC);
++        rtcio_ll_input_disable(pin);
++        rtcio_ll_pullup_disable(pin);
++        rtcio_ll_pulldown_disable(pin);
++#endif
+ 
+         adcOperatingConfig[i].channel = channel;
+         adcOperatingConfig[i].enabled = true;
+diff --git a/src/platform/ESP32/bus_i2c_esp32.c b/src/platform/ESP32/bus_i2c_esp32.c
+index 2cc63ef55..f3603fea0 100644
+--- a/src/platform/ESP32/bus_i2c_esp32.c
++++ b/src/platform/ESP32/bus_i2c_esp32.c
+@@ -308,9 +308,10 @@ bool i2cWriteBuffer(i2cDevice_e device, uint8_t addr_, uint8_t reg_, uint8_t len
+     const i2cCmdResult_e result = i2cWaitCmdDone(hw, cmdIdx - 1);
+     if (result != I2C_CMD_OK) {
+         i2cErrorCount++;
+-        if (result == I2C_CMD_ERR_BUS) {
+-            i2cRecover(device);
+-        }
++        // A NACK aborts the command list without a STOP, leaving the slave
++        // mid-transaction so every later transfer is NACKed too; recover
++        // (9 clocks + STOP + re-init) on any error.
++        i2cRecover(device);
+         return false;
+     }
+ 
+@@ -415,9 +416,10 @@ bool i2cReadBuffer(i2cDevice_e device, uint8_t addr_, uint8_t reg_, uint8_t len,
+     const i2cCmdResult_e result = i2cWaitCmdDone(hw, cmdIdx - 1);
+     if (result != I2C_CMD_OK) {
+         i2cErrorCount++;
+-        if (result == I2C_CMD_ERR_BUS) {
+-            i2cRecover(device);
+-        }
++        // A NACK aborts the command list without a STOP, leaving the slave
++        // mid-transaction so every later transfer is NACKed too; recover
++        // (9 clocks + STOP + re-init) on any error.
++        i2cRecover(device);
+         return false;
+     }
+ 
+diff --git a/src/platform/ESP32/bus_spi_esp32.c b/src/platform/ESP32/bus_spi_esp32.c
+index a8606ce37..53d5cbfcc 100644
+--- a/src/platform/ESP32/bus_spi_esp32.c
++++ b/src/platform/ESP32/bus_spi_esp32.c
+@@ -580,6 +580,11 @@ FAST_CODE bool spiInternalReadWriteBufPolled(spiResource_t *instance, const uint
+         spi_ll_dma_tx_enable(hw, false);
+         spi_ll_dma_rx_enable(hw, false);
+ 
++        // Clear a stale transfer-done flag: DMA transfers complete through the
++        // GDMA RX EOF interrupt and never clear it, so after one the poll below
++        // would return at once and read back the TX bytes (0xFF) as RX data.
++        spi_ll_clear_int_stat(hw);
++
+         // Apply config and start transfer
+         spi_ll_apply_config(hw);
+         spi_ll_user_start(hw);
+diff --git a/src/platform/ESP32/mk/ESP32S3.mk b/src/platform/ESP32/mk/ESP32S3.mk
+index bd3b849d0..8570d61b1 100644
+--- a/src/platform/ESP32/mk/ESP32S3.mk
++++ b/src/platform/ESP32/mk/ESP32S3.mk
+@@ -125,6 +125,7 @@ DEVICE_STDPERIPH_SRC = \
+             esp-idf/components/soc/esp32s3/uart_periph.c \
+             esp-idf/components/soc/esp32s3/ledc_periph.c \
+             esp-idf/components/soc/esp32s3/rmt_periph.c \
++            esp-idf/components/soc/esp32s3/rtc_io_periph.c \
+             esp-idf/components/soc/esp32s3/interrupts.c
+ 
+ MCU_EXCLUDES =
