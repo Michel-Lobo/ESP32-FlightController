@@ -89,7 +89,7 @@ Faça a montagem em etapas. Fiz da seguinte forma:
 4. Divisor de tensão (resistores de 1k e 10k);
 5. Ligação com o ESC.
 
-## Preparação do ambiente
+## Instalação de firmware
 
 Para instalar o firmware na placa:
 
