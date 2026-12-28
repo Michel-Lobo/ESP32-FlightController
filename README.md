@@ -89,21 +89,9 @@ Faça a montagem em etapas. Fiz da seguinte forma:
 4. Divisor de tensão (resistores de 1k e 10k);
 5. Ligação com o ESC.
 
-## Instalação de firmware
-
-O firmware é o programa que roda no microcontrolador e executa todas as tarefas necessárias para que o voo seja mantido. Gravei um vídeo explicando os principais conceitos.
+## Preparação do ambiente
 
 Para instalar o firmware na placa:
 
 1. [Prepare o ambiente](SETUP.md) (uma única vez);
 2. [Compile e grave o firmware](BUILD.md).
-
-### Leitura de dados dos IMUs
-
-## Controle dos motores
-
-## Telemetria
-
-  ## Estado da bateria
-
-## VTX
